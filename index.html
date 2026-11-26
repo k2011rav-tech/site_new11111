@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070310">
+<title>MYGAME — игровой портал</title>
+<style>
+:root{
+  --bg:#070310;
+  --panel:rgba(255,255,255,.045);
+  --line:rgba(168,85,247,.28);
+  --violet:#a855f7;
+  --violet-d:#7c3aed;
+  --cyan:#22d3ee;
+  --pink:#f472b6;
+  --gold:#fbbf24;
+  --text:#eae6fb;
+  --muted:#8f87b8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  background:radial-gradient(120% 90% at 50% -10%,#2b1148 0%,#150a26 40%,var(--bg) 100%);
+  background-attachment:fixed;
+  color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+  padding-top:env(safe-area-inset-top);
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:#0b0616}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--violet),var(--cyan));border-radius:8px}
+::selection{background:rgba(168,85,247,.4)}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+
+/* ---------- фон ---------- */
+.bg-grid{
+  position:fixed;left:-50%;right:-50%;bottom:-18vh;height:64vh;z-index:0;pointer-events:none;opacity:.5;
+  background-image:
+    linear-gradient(rgba(168,85,247,.22) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(168,85,247,.22) 1px,transparent 1px);
+  background-size:44px 44px;
+  transform:perspective(420px) rotateX(62deg);
+  transform-origin:center top;
+  animation:gridMove 3.6s linear infinite;
+}
+@keyframes gridMove{from{background-position:0 0}to{background-position:0 44px}}
+.orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.45;pointer-events:none;z-index:0;animation:float 13s ease-in-out infinite}
+.orb-1{width:42vmax;height:42vmax;background:#7c3aed;top:-16vmax;left:-12vmax}
+.orb-2{width:34vmax;height:34vmax;background:#0ea5e9;top:22vh;right:-14vmax;animation-delay:-4s}
+.orb-3{width:30vmax;height:30vmax;background:#ec4899;bottom:-12vmax;left:32vw;animation-delay:-8s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(4vmax,3vmax) scale(1.08)}}
+.scanline{
+  position:fixed;left:0;right:0;height:120px;top:-140px;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(168,85,247,.08) 45%,rgba(34,211,238,.12) 50%,rgba(168,85,247,.08) 55%,transparent);
+  animation:scan 9s linear infinite;
+}
+@keyframes scan{from{transform:translateY(-8vh)}to{transform:translateY(118vh)}}
+
+/* ---------- каркас ---------- */
+main{max-width:1100px;margin:0 auto;padding:92px 18px 64px;position:relative;z-index:2}
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px calc(16px + env(safe-area-inset-right)) 10px calc(72px + env(safe-area-inset-left));
+  background:linear-gradient(180deg,rgba(7,3,16,.82),rgba(7,3,16,.3) 75%,transparent);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.logo{font-weight:900;letter-spacing:5px;font-size:20px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.chip{border:1px solid var(--line);border-radius:40px;padding:7px 16px;font-size:13px;background:var(--panel);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.chip:hover{border-color:var(--violet);color:#fff}
+.chip-user{color:#d8ccff;cursor:default}
+
+/* ---------- бургер и меню ---------- */
+.burger{
+  position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));
+  width:46px;height:46px;border-radius:12px;z-index:60;cursor:pointer;
+  background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:center;
+}
+.burger span{display:block;width:22px;height:2px;background:#c4b5fd;margin:4px 0;border-radius:2px;transition:.35s}
+.burger.open span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.burger.open span:nth-child(2){opacity:0}
+.burger.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+.menu{
+  position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);z-index:55;
+  background:rgba(12,6,24,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  border-right:1px solid rgba(168,85,247,.35);
+  transform:translateX(-105%);transition:transform .4s cubic-bezier(.22,.9,.3,1);
+  padding:calc(80px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.menu.open{transform:translateX(0)}
+.overlay{position:fixed;inset:0;background:rgba(4,2,10,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .35s;z-index:50}
+.overlay.show{opacity:1;pointer-events:auto}
+.menu-nav{display:flex;flex-direction:column;gap:4px}
+.menu a{padding:12px 14px;border-radius:12px;color:#cfd6f7;transition:.25s;font-size:15px}
+.menu a:hover,.menu a.active{
+  background:linear-gradient(90deg,rgba(124,58,237,.28),rgba(34,211,238,.12));
+  color:#fff;box-shadow:inset 3px 0 0 var(--violet);
+}
+.menu-footer{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.menu-user{font-size:13px;color:var(--muted);padding:8px 14px}
+.menu-note{font-size:11px;color:var(--muted);padding:6px 14px;opacity:.75}
+
+/* ---------- страницы и переходы ---------- */
+.page{animation:pageIn .5s cubic-bezier(.22,.9,.3,1)}
+@keyframes pageIn{from{opacity:0;transform:translateY(34px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.rise{opacity:0;animation:riseIn .55s forwards;animation-delay:calc(var(--i,0)*80ms)}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.panel{background:var(--panel);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px}
+.grad-text{
+  background:linear-gradient(100deg,#ffffff,#7dd3fc 45%,#c084fc);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(168,85,247,.45));
+}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:34px 0 16px;flex-wrap:wrap}
+.sec-title{font-size:26px;font-weight:800;letter-spacing:1px}
+.link-more{font-size:13px;color:#a5b4fc;white-space:nowrap}
+.link-more:hover{color:#fff}
+.empty{color:var(--muted);text-align:center;padding:26px}
+
+/* ---------- кнопки ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:none;border-radius:14px;padding:12px 24px;font-size:15px;font-weight:700;color:#fff;
+  cursor:pointer;letter-spacing:.4px;position:relative;overflow:hidden;
+  transition:transform .25s,box-shadow .25s,background .25s;
+}
+.btn-primary{background:linear-gradient(100deg,#7c3aed,#a855f7 55%,#22d3ee);box-shadow:0 4px 22px rgba(124,58,237,.45)}
+.btn-primary::after{
+  content:'';position:absolute;top:0;left:-70%;width:50%;height:100%;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.4),transparent);
+  transform:skewX(-20deg);animation:shine 3.2s ease-in-out infinite;
+}
+@keyframes shine{0%{left:-70%}60%{left:120%}100%{left:120%}}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(168,85,247,.55)}
+.btn:active{transform:translateY(-1px)}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--muted);box-shadow:none}
+.btn-ghost:hover{color:#fff;border-color:var(--violet);box-shadow:0 0 14px rgba(168,85,247,.35)}
+.btn-del:hover{border-color:rgba(244,63,94,.6);color:#fda4af}
+.btn-gold{background:linear-gradient(100deg,#b45309,#fbbf24,#fde68a);color:#1a1206;box-shadow:0 4px 22px rgba(251,191,36,.35)}
+.btn-gold:hover{box-shadow:0 10px 30px rgba(251,191,36,.5)}
+.btn-gold-acc{background:linear-gradient(100deg,#b45309,#fbbf24,#fde68a);color:#1a1206;box-shadow:0 4px 22px rgba(251,191,36,.35)}
+.btn-block{width:100%}
+.btn-big{padding:16px 44px;font-size:17px}
+
+/* ---------- главная ---------- */
+.hero{text-align:center;padding:54px 26px 44px;margin-bottom:10px}
+.hero-tag{letter-spacing:3px;text-transform:uppercase;font-size:12px;color:var(--muted);margin-bottom:14px}
+.hero-title{font-size:clamp(48px,9vw,96px);font-weight:900;letter-spacing:6px;line-height:1.05}
+.hero-sub{color:var(--muted);margin:14px 0 26px;font-size:17px}
+.hero-meta{margin-top:16px;font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.feat{padding:22px}
+.feat-ico{font-size:26px;margin-bottom:10px}
+.feat h3{margin-bottom:8px;font-size:17px}
+.feat p{color:var(--muted);font-size:14px;line-height:1.55}
+.guest-note{padding:22px;text-align:center;color:var(--muted);margin-top:24px}
+
+/* ---------- новости ---------- */
+.news-feed{display:grid;gap:16px;max-width:760px;margin:0 auto}
+.news-card{padding:22px 24px}
+.news-title{font-size:26px;font-weight:800;margin-bottom:6px;line-height:1.2}
+.news-date{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;opacity:.7}
+.news-text{color:#cfc8ee;font-size:15px;line-height:1.6;white-space:pre-wrap}
+
+/* ---------- скриншоты и лайтбокс ---------- */
+.shots-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.shot{overflow:hidden;border-radius:16px;border:1px solid var(--line);cursor:pointer;background:var(--panel);transition:.3s}
+.shot img{width:100%;height:200px;object-fit:cover;display:block;transition:.35s}
+.shot:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(168,85,247,.35)}
+.shot:hover img{transform:scale(1.05)}
+.shot figcaption{padding:9px 12px;font-size:13px;color:var(--muted)}
+.lightbox{
+  position:fixed;inset:0;z-index:80;background:rgba(3,1,8,.92);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
+  opacity:0;pointer-events:none;transition:opacity .3s;padding:20px;
+}
+.lightbox.show{opacity:1;pointer-events:auto}
+.lightbox img{max-width:94vw;max-height:78vh;border-radius:14px;border:1px solid var(--line);box-shadow:0 0 60px rgba(168,85,247,.35);opacity:0;transition:opacity .3s}
+.lightbox.show img{opacity:1}
+.lb-cap{color:var(--muted);font-size:14px}
+.lb-close{
+  position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));
+  width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(20,10,36,.8);
+  color:#fff;font-size:18px;cursor:pointer;transition:.25s;
+}
+.lb-close:hover{border-color:var(--pink);color:#fda4af}
+
+/* ---------- чат ---------- */
+.chat-wrap{max-width:760px;margin:0 auto;padding:20px}
+.chat-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.chat-box{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px;margin-bottom:12px}
+.chat-form{display:flex;gap:10px}
+.chat-form input{flex:1}
+.btn-send{padding:12px 18px}
+.chat-note{margin-top:10px;font-size:12px;color:var(--muted);text-align:center}
+.msg{max-width:78%;align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.msg.mine{
+  align-self:flex-end;
+  background:linear-gradient(120deg,rgba(124,58,237,.28),rgba(34,211,238,.18));
+  border-color:rgba(34,211,238,.4);
+}
+.msg-head{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:4px;flex-wrap:wrap}
+.msg-time{color:var(--muted);font-size:11px}
+.msg-text{word-break:break-word;white-space:pre-wrap;font-size:14px;line-height:1.5}
+.msg-del{background:none;border:none;color:var(--muted);cursor:pointer;opacity:.55;font-size:12px;margin-left:auto}
+.msg-del:hover{color:#fda4af;opacity:1}
+.badge{font-size:11px;padding:2px 9px;border-radius:20px;font-weight:600;white-space:nowrap}
+.b-founder{background:rgba(251,191,36,.18);color:var(--gold);border:1px solid rgba(251,191,36,.45)}
+.b-admin{background:rgba(168,85,247,.18);color:#d8b4fe;border:1px solid rgba(168,85,247,.5)}
+.b-member{background:rgba(34,211,238,.14);color:#67e8f9;border:1px solid rgba(34,211,238,.4)}
+
+/* ---------- вход ---------- */
+.auth{max-width:420px;margin:30px auto;padding:30px 26px;text-align:center}
+.auth-title{font-size:30px}
+.auth-switch{display:flex;gap:8px;justify-content:center;margin:18px 0 20px}
+#authForm{display:flex;flex-direction:column;gap:12px}
+.hint{margin-top:14px;font-size:12px;color:var(--muted)}
+.demo-hint{margin-top:6px}
+
+/* ---------- панели ---------- */
+.dash-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:20px 24px}
+.dash-sub{color:var(--muted);font-size:14px;margin-top:4px}
+.status-pill{display:flex;align-items:center;gap:8px;border:1px solid rgba(52,211,153,.4);border-radius:40px;padding:8px 14px;color:#6ee7b7;font-size:13px;white-space:nowrap}
+.status-pill .dot{width:8px;height:8px;border-radius:50%;background:#34d399;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}50%{box-shadow:0 0 0 7px rgba(52,211,153,0)}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
+.stat{padding:18px;text-align:center}
+.stat-num{font-size:38px;font-weight:800}
+.stat-lbl{color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin-top:4px}
+.pills{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 20px}
+.pill{padding:9px 22px;border-radius:40px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;font-size:14px;transition:.25s}
+.pill:hover{color:#fff}
+.pill.active{
+  color:#fff;border-color:var(--violet);
+  box-shadow:0 0 16px rgba(168,85,247,.45),inset 0 0 14px rgba(168,85,247,.18);
+  background:linear-gradient(100deg,rgba(124,58,237,.3),rgba(34,211,238,.14));
+}
+.panel-page.gold .pill.active{border-color:var(--gold);box-shadow:0 0 16px rgba(251,191,36,.4),inset 0 0 14px rgba(251,191,36,.12)}
+.panel-page.gold .grad-text{filter:drop-shadow(0 0 18px rgba(251,191,36,.4))}
+.tabc{margin-top:6px}
+.form{position:relative;display:flex;flex-direction:column;gap:12px;margin-bottom:18px;padding:22px 22px 18px;overflow:visible}
+.form::before{content:'';position:absolute;top:0;left:22px;right:22px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--violet),var(--cyan),transparent)}
+.panel-page.gold .form::before{background:linear-gradient(90deg,var(--gold),#fde68a,transparent)}
+.form-title{margin-bottom:2px}
+.form-hint{font-size:13px;color:var(--muted)}
+input,textarea{
+  width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;color:var(--text);font-size:16px;outline:none;transition:.25s;font-family:inherit;
+}
+input:focus,textarea:focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(168,85,247,.18)}
+textarea{min-height:110px;resize:vertical}
+.list{display:flex;flex-direction:column;gap:10px}
+.list-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;flex-wrap:wrap}
+.list-date{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-top:3px}
+.list-text{font-size:13px;color:var(--muted);margin-top:4px;max-width:520px}
+.user-row{display:flex;align-items:center;gap:12px}
+.avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;flex-shrink:0}
+
+/* ---------- тосты ---------- */
+#toasts{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center;max-width:92vw}
+.toast{background:rgba(18,10,32,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:10px 18px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.5);animation:toastIn .3s}
+.toast.out{opacity:0;transform:translateY(8px);transition:.45s}
+.toast.err{border-color:rgba(244,63,94,.5);color:#fda4af}
+.toast.ok{border-color:rgba(52,211,153,.5);color:#6ee7b7}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1}}
+
+/* ---------- адаптив ---------- */
+@media (max-width:960px){
+  .cards3{grid-template-columns:repeat(2,1fr)}
+  .shots-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .cards3{grid-template-columns:1fr}
+  .shots-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  main{padding-top:84px}
+  .msg{max-width:94%}
+  .dash-head{flex-direction:column;align-items:flex-start}
+  .hero{padding:38px 16px 34px}
+  .news-title{font-size:22px}
+}
+@media (max-width:400px){
+  .stats{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  .scanline{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="orb orb-1" aria-hidden="true"></div>
+<div class="orb orb-2" aria-hidden="true"></div>
+<div class="orb orb-3" aria-hidden="true"></div>
+<div class="scanline" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="logo grad-text" href="#home">MYGAME</a>
+  <div class="topbar-right" id="topRight"></div>
+</header>
+
+<button class="burger" id="burger" aria-label="Меню">
+  <span></span><span></span><span></span>
+</button>
+
+<aside class="menu" id="menu">
+  <nav class="menu-nav" id="menuNav"></nav>
+  <div class="menu-footer" id="menuFooter"></div>
+</aside>
+<div class="overlay" id="overlay"></div>
+
+<main id="app"></main>
+
+<div id="toasts"></div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" id="lbClose" aria-label="Закрыть">✕</button>
+  <img id="lbImg" alt="Скриншот">
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+// ---------- утилиты ----------
+var appEl = document.getElementById('app');
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function fmtDate(iso) {
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+function fmtTime(iso) {
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+function toast(msg, type) {
+  var t = document.createElement('div');
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.textContent = msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(function () { t.classList.add('out'); }, 3200);
+  setTimeout(function () { t.remove(); }, 3750);
+}
+
+// ---------- состояние ----------
+var LS_TOKEN = 'mg_token';
+var token = localStorage.getItem(LS_TOKEN) || '';
+var user = null;
+var demoMode = false;
+var settings = { download_url: 'https://example.com/mygame-setup.zip', version: '1.0' };
+var chatTimer = null;
+
+function saveToken(t) {
+  token = t || '';
+  if (token) localStorage.setItem(LS_TOKEN, token);
+  else localStorage.removeItem(LS_TOKEN);
+}
+function isAdminUser() { return Boolean(user && (user.role === 'admin' || user.role === 'founder')); }
+function isFounder() { return Boolean(user && user.role === 'founder'); }
+function roleLabel(role) {
+  if (role === 'founder') return 'основатель';
+  if (role === 'admin') return 'админ';
+  return 'участник';
+}
+function badge(role) {
+  if (role === 'founder') return '<span class="badge b-founder">👑 основатель</span>';
+  if (role === 'admin') return '<span class="badge b-admin">🛡 админ</span>';
+  return '<span class="badge b-member">✦ участник</span>';
+}
+function enableDemo() {
+  if (demoMode) return;
+  demoMode = true;
+  renderMenu();
+  toast('Сервер недоступен — включён демо-режим, данные хранятся в этом браузере');
+}
+
+// ---------- демо-бэкенд (localStorage) ----------
+var DEMO_KEY = 'mg_demo_db';
+function demoHash(p) { return 'demo:' + btoa(unescape(encodeURIComponent(p))); }
+function demoCheck(p, stored) { return stored === demoHash(p); }
+function demoErr(status, msg) { var e = new Error(msg); e.status = status; return e; }
+function demoSave(d) { try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); } catch (e) {} }
+function demoData() {
+  var d = null;
+  try { d = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null'); } catch (e) {}
+  if (d && Array.isArray(d.users) && d.users.length) return d;
+  var now = Date.now();
+  d = {
+    seq: 500,
+    users: [
+      { id: 1, login: 'founder', pass: demoHash('founder123'), role: 'founder' },
+      { id: 2, login: 'admin', pass: demoHash('admin123'), role: 'admin' }
+    ],
+    sessions: {},
+    news: [
+      { id: 11, title: 'Запуск портала MYGAME', text: 'Портал официально открыт! Скачивайте игру, регистрируйтесь и заходите в общий чат.', date: new Date(now - 864e5 * 5).toISOString() },
+      { id: 12, title: 'Обновление 1.0', text: 'Первое обновление портала: ускорена загрузка, добавлены новые экраны и исправлены мелкие ошибки.', date: new Date(now - 864e5 * 2).toISOString() },
+      { id: 13, title: 'Конкурс скриншотов', text: 'Присылайте самые красивые скриншоты в чат — лучшие попадут в галерею портала.', date: new Date(now - 36e5 * 10).toISOString() }
+    ],
+    screenshots: [
+      { id: 21, url: 'https://picsum.photos/seed/mg-neon-city/1200/700', caption: 'Неоновый город', date: new Date(now - 864e5 * 3).toISOString() },
+      { id: 22, url: 'https://picsum.photos/seed/mg-space/1200/700', caption: 'Орбитальная станция', date: new Date(now - 864e5 * 2).toISOString() },
+      { id: 23, url: 'https://picsum.photos/seed/mg-racer/1200/700', caption: 'Ночные гонки', date: new Date(now - 864e5).toISOString() },
+      { id: 24, url: 'https://picsum.photos/seed/mg-arena/1200/700', caption: 'Арена 2060', date: new Date(now - 36e5 * 5).toISOString() }
+    ],
+    messages: [],
+    settings: { download_url: 'https://example.com/mygame-setup.zip' }
+  };
+  demoSave(d);
+  return d;
+}
+function demoUser() {
+  var d = demoData();
+  var uid = d.sessions[token];
+  return uid ? d.users.find(function (u) { return u.id === uid; }) || null : null;
+}
+function demoSafe(u) { return u ? { id: u.id, login: u.login, role: u.role } : null; }
+
+async function demoApi(method, url, body) {
+  var d = demoData();
+  var parts = url.split('?');
+  var pathname = parts[0];
+  var qs = new URLSearchParams(parts[1] || '');
+  var me = demoUser();
+  var admin = Boolean(me && (me.role === 'admin' || me.role === 'founder'));
+  var i, n, s, m, msg, t, kind;
+
+  if (pathname === '/api/register' && method === 'POST') {
+    var rlogin = String((body && body.login) || '').trim();
+    var rpass = String((body && body.password) || '');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(rlogin)) throw demoErr(400, 'Логин: 3-20 символов, латиница, цифры и _');
+    if (rpass.length < 4) throw demoErr(400, 'Пароль: минимум 4 символа');
+    if (d.users.some(function (u) { return u.login.toLowerCase() === rlogin.toLowerCase(); })) throw demoErr(400, 'Такой логин уже занят');
+    var nu = { id: d.seq++, login: rlogin, pass: demoHash(rpass), role: 'member' };
+    d.users.push(nu);
+    var rtok = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    d.sessions[rtok] = nu.id;
+    demoSave(d);
+    return { token: rtok, user: demoSafe(nu) };
+  }
+  if (pathname === '/api/login' && method === 'POST') {
+    var lu = d.users.find(function (u) { return u.login.toLowerCase() === String((body && body.login) || '').trim().toLowerCase(); });
+    if (!lu || !demoCheck(String((body && body.password) || ''), lu.pass)) throw demoErr(401, 'Неверный логин или пароль');
+    var ltok = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    d.sessions[ltok] = lu.id;
+    demoSave(d);
+    return { token: ltok, user: demoSafe(lu) };
+  }
+  if (pathname === '/api/logout' && method === 'POST') {
+    delete d.sessions[token];
+    demoSave(d);
+    return { ok: true };
+  }
+  if (pathname === '/api/me' && method === 'GET') return { user: demoSafe(me) };
+  if (pathname === '/api/settings' && method === 'GET') return { download_url: d.settings.download_url, version: '1.0' };
+  if (pathname === '/api/settings' && method === 'POST') {
+    if (!me || me.role !== 'founder') throw demoErr(403, 'Доступ только для основателя');
+    var newUrl = String((body && body.download_url) || '').trim();
+    if (!/^https?:\/\/.+/i.test(newUrl)) throw demoErr(400, 'Ссылка должна начинаться с http:// или https://');
+    d.settings.download_url = newUrl;
+    demoSave(d);
+    return { ok: true };
+  }
+  if (pathname === '/api/news' && method === 'GET') {
+    return d.news.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+  }
+  if (pathname === '/api/news' && method === 'POST') {
+    if (!admin) throw demoErr(403, 'Доступ только для админов');
+    var title = String((body && body.title) || '').trim();
+    var text = String((body && body.text) || '').trim();
+    if (!title || title.length > 120) throw demoErr(400, 'Заголовок: 1-120 символов');
+    if (!text || text.length > 5000) throw demoErr(400, 'Текст: 1-5000 символов');
+    n = { id: d.seq++, title: title, text: text, date: new Date().toISOString() };
+    d.news.push(n);
+    demoSave(d);
+    return n;
+  }
+  var mNews = pathname.match(/^\/api\/news\/(\d+)$/);
+  if (mNews && method === 'DELETE') {
+    if (!admin) throw demoErr(403, 'Доступ только для админов');
+    d.news = d.news.filter(function (x) { return x.id !== Number(mNews[1]); });
+    demoSave(d);
+    return { ok: true };
+  }
+  if (pathname === '/api/screenshots' && method === 'GET') {
+    if (!me) throw demoErr(401, 'Требуется вход');
+    return d.screenshots.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+  }
+  if (pathname === '/api/screenshots' && method === 'POST') {
+    if (!admin) throw demoErr(403, 'Доступ только для админов');
+    var surl = String((body && body.url) || '').trim();
+    if (!/^https?:\/\/.+/i.test(surl)) throw demoErr(400, 'Ссылка на картинку должна начинаться с http:// или https://');
+    s = { id: d.seq++, url: surl, caption: String((body && body.caption) || '').trim().slice(0, 120), date: new Date().toISOString() };
+    d.screenshots.push(s);
+    demoSave(d);
+    return s;
+  }
+  var mShot = pathname.match(/^\/api\/screenshots\/(\d+)$/);
+  if (mShot && method === 'DELETE') {
+    if (!admin) throw demoErr(403, 'Доступ только для админов');
+    d.screenshots = d.screenshots.filter(function (x) { return x.id !== Number(mShot[1]); });
+    demoSave(d);
+    return { ok: true };
+  }
+  if (pathname === '/api/chat') {
+    kind = qs.get('chat') === 'admin' ? 'admin' : 'common';
+    if (method === 'GET') {
+      if (!me) throw demoErr(401, 'Требуется вход');
+      if (kind === 'admin' && !admin) throw demoErr(403, 'Доступ только для админов');
+      return d.messages
+        .filter(function (x) { return x.chat === kind; })
+        .sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); })
+        .map(function (x) { return { id: x.id, login: x.login, role: x.role, text: x.text, date: x.date }; });
+    }
+    if (method === 'POST') {
+      if (!me) throw demoErr(401, 'Требуется вход');
+      if (kind === 'admin' && !admin) throw demoErr(403, 'Доступ только для админов');
+      var ctext = String((body && body.text) || '').trim();
+      if (!ctext) throw demoErr(400, 'Введите сообщение');
+      if (ctext.length > 500) throw demoErr(400, 'Максимум 500 символов');
+      m = { id: d.seq++, chat: kind, login: me.login, role: me.role, text: ctext, date: new Date().toISOString() };
+      d.messages.push(m);
+      demoSave(d);
+      return { ok: true };
+    }
+  }
+  var mMsg = pathname.match(/^\/api\/chat\/(\d+)$/);
+  if (mMsg && method === 'DELETE') {
+    if (!me) throw demoErr(401, 'Требуется вход');
+    kind = qs.get('chat') === 'admin' ? 'admin' : 'common';
+    msg = d.messages.find(function (x) { return x.id === Number(mMsg[1]) && x.chat === kind; });
+    if (!msg) throw demoErr(404, 'Сообщение не найдено');
+    if (kind === 'admin' && !admin) throw demoErr(403, 'Доступ только для админов');
+    if (msg.login !== me.login && !admin) throw demoErr(403, 'Можно удалять только свои сообщения');
+    d.messages = d.messages.filter(function (x) { return x.id !== msg.id; });
+    demoSave(d);
+    return { ok: true };
+  }
+  if (pathname === '/api/users' && method === 'GET') {
+    if (!me || me.role !== 'founder') throw demoErr(403, 'Доступ только для основателя');
+    return d.users.map(function (u) { return { id: u.id, login: u.login, role: u.role }; });
+  }
+  var mRole = pathname.match(/^\/api\/users\/(\d+)\/role$/);
+  if (mRole && method === 'POST') {
+    if (!me || me.role !== 'founder') throw demoErr(403, 'Доступ только для основателя');
+    t = d.users.find(function (u) { return u.id === Number(mRole[1]); });
+    if (!t) throw demoErr(404, 'Пользователь не найден');
+    if (t.role === 'founder') throw demoErr(400, 'Роль основателя изменить нельзя');
+    var nrole = body && body.role;
+    if (nrole !== 'admin' && nrole !== 'member') throw demoErr(400, 'Неверная роль');
+    t.role = nrole;
+    demoSave(d);
+    return { ok: true };
+  }
+  throw demoErr(404, 'Не найдено');
+}
+
+// ---------- API ----------
+async function api(method, url, body) {
+  if (demoMode) return demoApi(method, url, body);
+  var res;
+  try {
+    res = await fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json', 'x-token': token },
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+  } catch (e) {
+    enableDemo();
+    return demoApi(method, url, body);
+  }
+  var ct = res.headers.get('content-type') || '';
+  if (!ct.includes('json')) {
+    enableDemo();
+    return demoApi(method, url, body);
+  }
+  var data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    var err = new Error((data && data.error) || ('Ошибка ' + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+// ---------- меню ----------
+var burger = document.getElementById('burger');
+var menuEl = document.getElementById('menu');
+var overlayEl = document.getElementById('overlay');
+var menuOpen = false;
+function openMenu() {
+  menuOpen = true;
+  burger.classList.add('open');
+  menuEl.classList.add('open');
+  overlayEl.classList.add('show');
+}
+function closeMenu() {
+  menuOpen = false;
+  burger.classList.remove('open');
+  menuEl.classList.remove('open');
+  overlayEl.classList.remove('show');
+}
+burger.addEventListener('click', function () { menuOpen ? closeMenu() : openMenu(); });
+overlayEl.addEventListener('click', closeMenu);
+document.addEventListener('touchstart', function (e) {
+  tsX = e.touches[0].clientX;
+  tsY = e.touches[0].clientY;
+}, { passive: true });
+var tsX = 0, tsY = 0;
+document.addEventListener('touchend', function (e) {
+  var dx = e.changedTouches[0].clientX - tsX;
+  var dy = e.changedTouches[0].clientY - tsY;
+  if (Math.abs(dx) > 60 && Math.abs(dy) < 60) {
+    if (tsX < 40 && dx > 0) openMenu();
+    else if (menuOpen && dx < 0) closeMenu();
+  }
+}, { passive: true });
+
+function renderMenu() {
+  var nav = document.getElementById('menuNav');
+  var footer = document.getElementById('menuFooter');
+  var items = [['home', 'Главная', '🏠'], ['news', 'Новости', '📰']];
+  if (user) {
+    items.push(['chat', 'Общение', '💬']);
+    items.push(['shots', 'Скриншоты', '🖼️']);
+  }
+  if (isAdminUser()) {
+    items.push(['adminchat', 'Чат админов', '🛡']);
+    items.push(['panel', user.role === 'founder' ? 'Панель основателя' : 'Админ-панель', '⚙️']);
+  }
+  nav.innerHTML = items.map(function (i) {
+    return '<a href="#' + i[0] + '" data-page="' + i[0] + '">' + i[2] + ' ' + i[1] + '</a>';
+  }).join('');
+  var fhtml = '';
+  if (user) {
+    fhtml = '<div class="menu-user">' + esc(user.login) + ' · ' + roleLabel(user.role) + '</div>' +
+      '<a href="#" id="logoutBtn">↩ Выйти</a>';
+  } else {
+    fhtml = '<a href="#login" data-page="login">→ Войти</a>';
+  }
+  if (demoMode) fhtml += '<div class="menu-note">Демо-режим · данные в localStorage</div>';
+  footer.innerHTML = fhtml;
+  var top = document.getElementById('topRight');
+  top.innerHTML = user
+    ? '<span class="chip chip-user">' + esc(user.login) + '</span>'
+    : '<a class="chip" href="#login">Войти</a>';
+}
+function setActiveMenu(page) {
+  document.querySelectorAll('#menuNav a').forEach(function (a) {
+    a.classList.toggle('active', a.dataset.page === page);
+  });
+}
+
+// ---------- маршрутизация ----------
+function currentRoute() {
+  var h = (location.hash || '').replace(/^#\/?/, '');
+  return h || 'home';
+}
+function render() {
+  closeMenu();
+  if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+  var page = currentRoute();
+  if ((page === 'chat' || page === 'shots') && !user) {
+    toast('Войдите, чтобы продолжить', 'err');
+    location.hash = 'login';
+    return;
+  }
+  if ((page === 'adminchat' || page === 'panel') && !isAdminUser()) {
+    toast(user ? 'Доступ только для админов' : 'Войдите, чтобы продолжить', 'err');
+    location.hash = user ? 'home' : 'login';
+    return;
+  }
+  setActiveMenu(page);
+  var fns = {
+    home: renderHome,
+    news: renderNews,
+    shots: renderShots,
+    chat: function () { renderChat('common'); },
+    adminchat: function () { renderChat('admin'); },
+    panel: renderPanel,
+    login: renderLogin
+  };
+  (fns[page] || renderHome)();
+}
+window.addEventListener('hashchange', render);
+
+// ---------- карточки ----------
+function newsCard(n, i) {
+  return '<article class="panel news-card rise" style="--i:' + i + '">' +
+    '<h3 class="news-title grad-text">' + esc(n.title) + '</h3>' +
+    '<div class="news-date">' + esc(fmtDate(n.date)) + '</div>' +
+    '<p class="news-text">' + esc(n.text) + '</p>' +
+    '</article>';
+}
+function shotHtml(s, i) {
+  return '<figure class="shot rise" style="--i:' + i + '" data-url="' + esc(s.url) + '" data-cap="' + esc(s.caption || '') + '">' +
+    '<img src="' + esc(s.url) + '" alt="' + esc(s.caption || 'скриншот') + '" loading="lazy">' +
+    '<figcaption>' + esc(s.caption || '') + '</figcaption></figure>';
+}
+
+// ---------- главная ----------
+async function renderHome() {
+  var shotsVisible = Boolean(user);
+  appEl.innerHTML =
+  '<section class="page">' +
+    '<div class="hero panel rise" style="--i:0">' +
+      '<div class="hero-tag">◉ Игровой портал · сезон 2060</div>' +
+      '<h1 class="hero-title grad-text">MYGAME</h1>' +
+      '<p class="hero-sub">Один портал — целая вселенная. Скачивай, играй и держи связь с комьюнити.</p>' +
+      '<a class="btn btn-primary btn-big" href="' + esc(settings.download_url || '#') + '" target="_blank" rel="noopener">⬇ Скачать игру</a>' +
+      '<div class="hero-meta">WINDOWS · 4.2 ГБ · БЕСПЛАТНО · ВЕРСИЯ ' + esc(settings.version || '1.0') + '</div>' +
+    '</div>' +
+    '<div class="cards3">' +
+      '<div class="panel feat rise" style="--i:1"><div class="feat-ico">⚡</div><h3>Мгновенный старт</h3><p>Скачал — и через минуту уже в игре. Никаких лаунчеров и ожиданий.</p></div>' +
+      '<div class="panel feat rise" style="--i:2"><div class="feat-ico">🌐</div><h3>Живое комьюнити</h3><p>Общий чат, свежие новости и скриншоты игроков — всё в одном месте.</p></div>' +
+      '<div class="panel feat rise" style="--i:3"><div class="feat-ico">🛡</div><h3>Честная игра</h3><p>Модерация, роли и закрытый канал админов — порядок на портале.</p></div>' +
+    '</div>' +
+    '<div class="sec-head rise" style="--i:4"><h2 class="sec-title grad-text">Последние новости</h2><a class="link-more" href="#news">Все новости →</a></div>' +
+    '<div class="cards3" id="homeNews"></div>' +
+    (shotsVisible
+      ? '<div class="sec-head rise" style="--i:5"><h2 class="sec-title grad-text">Скриншоты</h2><a class="link-more" href="#shots">Все скриншоты →</a></div>' +
+        '<div class="shots-grid" id="homeShots"></div>'
+      : '<div class="panel guest-note rise" style="--i:5">🔒 Скриншоты и чат доступны после входа. <a class="link-more" href="#login">Войти</a></div>') +
+  '</section>';
+  try {
+    var news = await api('GET', '/api/news');
+    var el = document.getElementById('homeNews');
+    if (el) el.innerHTML = news.length ? news.slice(0, 3).map(function (n, i) { return newsCard(n, i); }).join('') : '<div class="empty">Новостей пока нет</div>';
+  } catch (e) {}
+  if (shotsVisible) {
+    try {
+      var shots = await api('GET', '/api/screenshots');
+      var g = document.getElementById('homeShots');
+      if (g) g.innerHTML = shots.slice(0, 6).map(function (s, i) { return shotHtml(s, i); }).join('');
+    } catch (e) {}
+  }
+}
+
+// ---------- новости ----------
+async function renderNews() {
+  appEl.innerHTML =
+  '<section class="page">' +
+    '<div class="sec-head rise" style="--i:0"><h2 class="sec-title grad-text">Новости</h2></div>' +
+    '<div class="news-feed" id="newsFeed"></div>' +
+  '</section>';
+  try {
+    var list = await api('GET', '/api/news');
+    var el = document.getElementById('newsFeed');
+    if (!el) return;
+    el.innerHTML = list.length ? list.map(function (n, i) { return newsCard(n, i); }).join('') : '<div class="empty">Новостей пока нет</div>';
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---------- скриншоты ----------
+async function renderShots() {
+  appEl.innerHTML =
+  '<section class="page">' +
+    '<div class="sec-head rise" style="--i:0"><h2 class="sec-title grad-text">Скриншоты</h2></div>' +
+    '<div id="shotsGrid" class="shots-grid"></div>' +
+  '</section>';
+  try {
+    var list = await api('GET', '/api/screenshots');
+    var g = document.getElementById('shotsGrid');
+    if (!g) return;
+    g.innerHTML = list.length ? list.map(function (s, i) { return shotHtml(s, i); }).join('') : '<div class="empty">Скриншотов пока нет</div>';
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+// ---------- лайтбокс ----------
+var lb = document.getElementById('lightbox');
+function openLightbox(url, cap) {
+  document.getElementById('lbImg').src = url;
+  document.getElementById('lbCap').textContent = cap || '';
+  lb.classList.add('show');
+}
+document.getElementById('lbClose').addEventListener('click', function () { lb.classList.remove('show'); });
+lb.addEventListener('click', function (e) { if (e.target === lb) lb.classList.remove('show'); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    lb.classList.remove('show');
+    if (menuOpen) closeMenu();
+  }
+});
+
+// ---------- чат ----------
+function msgHtml(m) {
+  var mine = Boolean(user && m.login === user.login);
+  var canDel = Boolean(user && (mine || isAdminUser()));
+  return '<div class="msg' + (mine ? ' mine' : '') + '">' +
+    '<div class="msg-head"><b>' + esc(m.login) + '</b>' + badge(m.role) +
+    '<span class="msg-time">' + fmtTime(m.date) + '</span>' +
+    (canDel ? '<button class="msg-del" data-delmsg="' + m.id + '" title="Удалить">✕</button>' : '') +
+    '</div><div class="msg-text">' + esc(m.text) + '</div></div>';
+}
+async function loadChat(kind) {
+  try {
+    var list = await api('GET', '/api/chat?chat=' + kind);
+    var box = document.getElementById('chatBox');
+    if (!box) return;
+    var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    box.innerHTML = list.length
+      ? list.map(function (m) { return msgHtml(m); }).join('')
+      : '<div class="empty">Пока пусто — напишите первым!</div>';
+    if (nearBottom) box.scrollTop = box.scrollHeight;
+  } catch (e) {}
+}
+async function renderChat(kind) {
+  appEl.innerHTML =
+  '<section class="page">' +
+    '<div class="panel chat-wrap rise" style="--i:0">' +
+      '<div class="chat-head">' +
+        '<h2 class="sec-title grad-text">' + (kind === 'admin' ? 'Чат админов' : 'Общий чат') + '</h2>' +
+        (kind === 'admin' ? '<span class="badge b-admin">🛡 закрытый канал</span>' : '<span class="badge b-member">✦ открытый канал</span>') +
+      '</div>' +
+      '<div class="chat-box" id="chatBox"><div class="empty">Загрузка…</div></div>' +
+      '<form id="chatForm" class="chat-form">' +
+        '<input id="chatInput" maxlength="500" placeholder="Сообщение…" autocomplete="off">' +
+        '<button class="btn btn-primary btn-send" type="submit">➤</button>' +
+      '</form>' +
+      '<div class="chat-note">Лимит — 500 символов · обновление каждые 3 секунды</div>' +
+    '</div>' +
+  '</section>';
+  document.getElementById('chatForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var input = document.getElementById('chatInput');
+    var text = input.value.trim();
+    if (!text) return;
+    if (text.length > 500) { toast('Максимум 500 символов', 'err'); return; }
+    try {
+      await api('POST', '/api/chat?chat=' + kind, { text: text });
+      input.value = '';
+      loadChat(kind);
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  loadChat(kind);
+  chatTimer = setInterval(function () {
+    if (currentRoute() !== (kind === 'admin' ? 'adminchat' : 'chat')) return;
+    loadChat(kind);
+  }, 3000);
+}
+
+// ---------- панель ----------
+async function renderPanel() {
+  if (!user || !isAdminUser()) return;
+  var isF = user.role === 'founder';
+  appEl.innerHTML =
+  '<section class="page panel-page' + (isF ? ' gold' : '') + '">' +
+    '<div class="panel dash-head rise" style="--i:0">' +
+      '<div><h2 class="sec-title grad-text">' + (isF ? 'Панель основателя' : 'Админ-панель') + '</h2>' +
+      '<p class="dash-sub">Привет, ' + esc(user.login) + '! Управляй порталом отсюда.</p></div>' +
+      '<div class="status-pill"><span class="dot"></span>Все системы в норме</div>' +
+    '</div>' +
+    '<div class="stats">' +
+      '<div class="panel stat rise" style="--i:1"><div class="stat-num grad-text" id="stNews">—</div><div class="stat-lbl">новостей</div></div>' +
+      '<div class="panel stat rise" style="--i:2"><div class="stat-num grad-text" id="stShots">—</div><div class="stat-lbl">скриншотов</div></div>' +
+      '<div class="panel stat rise" style="--i:3"><div class="stat-num grad-text" id="stThird">—</div><div class="stat-lbl">' + (isF ? 'участников' : 'сообщений') + '</div></div>' +
+    '</div>' +
+    '<div class="pills rise" style="--i:4">' +
+      '<button class="pill active" data-tab="news" type="button">Новости</button>' +
+      '<button class="pill" data-tab="shots" type="button">Скриншоты</button>' +
+      (isF ? '<button class="pill" data-tab="users" type="button">Пользователи</button>' : '') +
+      (isF ? '<button class="pill" data-tab="settings" type="button">Настройки</button>' : '') +
+    '</div>' +
+    '<div id="tab-news" class="tabc">' +
+      '<form id="newsForm" class="panel form rise" style="--i:5">' +
+        '<h3 class="form-title">Добавить новость</h3>' +
+        '<input name="title" maxlength="120" placeholder="Заголовок новости" required>' +
+        '<textarea name="text" maxlength="5000" placeholder="Текст новости" required></textarea>' +
+        '<button class="btn ' + (isF ? 'btn-gold-acc' : 'btn-primary') + '" type="submit">Опубликовать</button>' +
+      '</form>' +
+      '<div id="newsList" class="list"></div>' +
+    '</div>' +
+    '<div id="tab-shots" class="tabc" hidden>' +
+      '<form id="shotForm" class="panel form">' +
+        '<h3 class="form-title">Добавить скриншот</h3>' +
+        '<input name="url" type="url" placeholder="https://ссылка-на-картинку" required>' +
+        '<input name="caption" maxlength="120" placeholder="Подпись (необязательно)">' +
+        '<button class="btn ' + (isF ? 'btn-gold-acc' : 'btn-primary') + '" type="submit">Добавить</button>' +
+      '</form>' +
+      '<div id="shotList" class="list"></div>' +
+    '</div>' +
+    (isF
+      ? '<div id="tab-users" class="tabc" hidden><div id="usersList" class="list"></div></div>' +
+        '<div id="tab-settings" class="tabc" hidden>' +
+          '<form id="setForm" class="panel form">' +
+            '<h3 class="form-title">Ссылка на файл игры</h3>' +
+            '<p class="form-hint">Кнопка «Скачать игру» на главной сразу начнёт вести на эту ссылку.</p>' +
+            '<input id="setUrl" name="url" type="url" placeholder="https://…" required>' +
+            '<button class="btn btn-gold" type="submit">Сохранить</button>' +
+          '</form>' +
+        '</div>'
+      : '') +
+  '</section>';
+
+  var nf = document.getElementById('newsForm');
+  nf.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = e.target;
+    try {
+      await api('POST', '/api/news', { title: f.title.value.trim(), text: f.text.value.trim() });
+      f.reset();
+      toast('Новость опубликована', 'ok');
+      loadNewsList();
+      loadPanelStats(isF);
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  var sf = document.getElementById('shotForm');
+  sf.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = e.target;
+    try {
+      await api('POST', '/api/screenshots', { url: f.url.value.trim(), caption: f.caption.value.trim() });
+      f.reset();
+      toast('Скриншот добавлен', 'ok');
+      loadShotList();
+      loadPanelStats(isF);
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  var stf = document.getElementById('setForm');
+  if (stf) stf.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var url = document.getElementById('setUrl').value.trim();
+    try {
+      await api('POST', '/api/settings', { download_url: url });
+      settings.download_url = url;
+      toast('Ссылка обновлена — кнопка на главной уже ведёт на неё', 'ok');
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  appEl.querySelectorAll('.pills .pill').forEach(function (p) {
+    p.addEventListener('click', function () { switchTab(p.dataset.tab); });
+  });
+  switchTab('news');
+  loadPanelStats(isF);
+}
+function switchTab(name) {
+  appEl.querySelectorAll('.pills .pill').forEach(function (p) {
+    p.classList.toggle('active', p.dataset.tab === name);
+  });
+  appEl.querySelectorAll('.tabc').forEach(function (t) {
+    t.hidden = (t.id !== 'tab-' + name);
+  });
+  if (name === 'news') loadNewsList();
+  if (name === 'shots') loadShotList();
+  if (name === 'users') loadUsersList();
+  if (name === 'settings') loadSettingsForm();
+}
+async function loadPanelStats(isF) {
+  try {
+    var news = await api('GET', '/api/news');
+    var shots = await api('GET', '/api/screenshots');
+    var third = 0;
+    if (isF) third = (await api('GET', '/api/users')).length;
+    else third = (await api('GET', '/api/chat?chat=common')).length;
+    var a = document.getElementById('stNews');
+    var b = document.getElementById('stShots');
+    var c = document.getElementById('stThird');
+    if (a) a.textContent = news.length;
+    if (b) b.textContent = shots.length;
+    if (c) c.textContent = third;
+  } catch (e) {}
+}
+async function loadNewsList() {
+  try {
+    var list = await api('GET', '/api/news');
+    var el = document.getElementById('newsList');
+    if (!el) return;
+    el.innerHTML = list.length ? list.map(function (n) {
+      return '<div class="panel list-item"><div><b>' + esc(n.title) + '</b>' +
+        '<div class="list-date">' + esc(fmtDate(n.date)) + '</div></div>' +
+        '<button class="btn btn-ghost btn-del" data-delnews="' + n.id + '">Удалить</button></div>';
+    }).join('') : '<div class="empty">Новостей нет</div>';
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function loadShotList() {
+  try {
+    var list = await api('GET', '/api/screenshots');
+    var el = document.getElementById('shotList');
+    if (!el) return;
+    el.innerHTML = list.length ? list.map(function (s) {
+      return '<div class="panel list-item"><div class="user-row">' +
+        '<div class="avatar" style="background:linear-gradient(135deg,#7c3aed,#22d3ee)">🖼️</div>' +
+        '<div><b>' + esc(s.caption || 'без подписи') + '</b><div class="list-text">' + esc(s.url) + '</div></div></div>' +
+        '<button class="btn btn-ghost btn-del" data-delshot="' + s.id + '">Удалить</button></div>';
+    }).join('') : '<div class="empty">Скриншотов нет</div>';
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function loadUsersList() {
+  try {
+    var list = await api('GET', '/api/users');
+    var el = document.getElementById('usersList');
+    if (!el) return;
+    el.innerHTML = list.map(function (u) {
+      var h = 0, i;
+      for (i = 0; i < u.login.length; i++) h = (h + u.login.charCodeAt(i)) % 360;
+      return '<div class="panel list-item"><div class="user-row">' +
+        '<div class="avatar" style="background:linear-gradient(135deg,hsl(' + h + ',70%,45%),hsl(' + ((h + 70) % 360) + ',70%,55%))">' + esc(u.login.charAt(0).toUpperCase()) + '</div>' +
+        '<div><b>' + esc(u.login) + '</b> ' + badge(u.role) + '</div></div>' +
+        (u.role !== 'founder'
+          ? '<button class="btn btn-ghost" data-uid="' + u.id + '" data-to="' + (u.role === 'admin' ? 'member' : 'admin') + '">' + (u.role === 'admin' ? 'Снять админа' : 'Сделать админом') + '</button>'
+          : '<span class="list-date">роль неизменяема</span>') +
+        '</div>';
+    }).join('');
+  } catch (e) { toast(e.message, 'err'); }
+}
+function loadSettingsForm() {
+  var inp = document.getElementById('setUrl');
+  if (inp) inp.value = settings.download_url || '';
+}
+
+// ---------- вход ----------
+function renderLogin() {
+  appEl.innerHTML =
+  '<section class="page">' +
+    '<div class="panel auth rise" style="--i:0">' +
+      '<h2 class="grad-text auth-title">Вход в MYGAME</h2>' +
+      '<div class="auth-switch">' +
+        '<button class="pill active" id="swLogin" type="button">Войти</button>' +
+        '<button class="pill" id="swReg" type="button">Регистрация</button>' +
+      '</div>' +
+      '<form id="authForm">' +
+        '<input name="login" placeholder="Логин" autocomplete="username" required>' +
+        '<input name="password" type="password" placeholder="Пароль" autocomplete="current-password" required>' +
+        '<button class="btn btn-primary btn-block" type="submit" id="authSubmit">Войти</button>' +
+      '</form>' +
+      '<p class="hint">Регистрация выдаёт роль «участник». Админа назначает только основатель.</p>' +
+      '<p class="hint demo-hint">Демо-доступ: founder / founder123, admin / admin123</p>' +
+    '</div>' +
+  '</section>';
+  var mode = 'login';
+  var swL = document.getElementById('swLogin');
+  var swR = document.getElementById('swReg');
+  var btn = document.getElementById('authSubmit');
+  swL.addEventListener('click', function () {
+    mode = 'login';
+    swL.classList.add('active');
+    swR.classList.remove('active');
+    btn.textContent = 'Войти';
+  });
+  swR.addEventListener('click', function () {
+    mode = 'reg';
+    swR.classList.add('active');
+    swL.classList.remove('active');
+    btn.textContent = 'Создать аккаунт';
+  });
+  document.getElementById('authForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var login = f.login.value.trim();
+    var password = f.password.value;
+    try {
+      var r = await api('POST', mode === 'reg' ? '/api/register' : '/api/login', { login: login, password: password });
+      saveToken(r.token);
+      user = r.user;
+      renderMenu();
+      toast(mode === 'reg' ? 'Аккаунт создан! Добро пожаловать' : 'С возвращением, ' + user.login + '!', 'ok');
+      if (currentRoute() === 'home') render();
+      else location.hash = 'home';
+    } catch (err) { toast(err.message, 'err'); }
+  });
+}
+
+// ---------- глобальные клики ----------
+document.addEventListener('click', async function (e) {
+  var el = e.target;
+  var dn = el.closest('[data-delnews]');
+  if (dn) {
+    try {
+      await api('DELETE', '/api/news/' + dn.dataset.delnews);
+      toast('Новость удалена', 'ok');
+      loadNewsList();
+      loadPanelStats(isFounder());
+    } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  var ds = el.closest('[data-delshot]');
+  if (ds) {
+    try {
+      await api('DELETE', '/api/screenshots/' + ds.dataset.delshot);
+      toast('Скриншот удалён', 'ok');
+      loadShotList();
+      loadPanelStats(isFounder());
+    } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  var ur = el.closest('[data-uid]');
+  if (ur) {
+    try {
+      await api('POST', '/api/users/' + ur.dataset.uid + '/role', { role: ur.dataset.to });
+      toast('Роль обновлена', 'ok');
+      loadUsersList();
+    } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  var md = el.closest('[data-delmsg]');
+  if (md) {
+    var kind = currentRoute() === 'adminchat' ? 'admin' : 'common';
+    try {
+      await api('DELETE', '/api/chat/' + md.dataset.delmsg + '?chat=' + kind);
+      loadChat(kind);
+    } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  var sh = el.closest('.shot');
+  if (sh) {
+    openLightbox(sh.dataset.url, sh.dataset.cap);
+    return;
+  }
+  var lo = el.closest('#logoutBtn');
+  if (lo) {
+    e.preventDefault();
+    try { await api('POST', '/api/logout'); } catch (err) {}
+    saveToken('');
+    user = null;
+    renderMenu();
+    toast('Вы вышли из аккаунта');
+    if (currentRoute() === 'home') render();
+    else location.hash = 'home';
+  }
+});
+
+// ---------- запуск ----------
+async function init() {
+  try {
+    var me = await api('GET', '/api/me');
+    user = (me && me.user) || null;
+  } catch (e) { user = null; }
+  try {
+    var s = await api('GET', '/api/settings');
+    if (s) settings = s;
+  } catch (e) {}
+  renderMenu();
+  render();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
